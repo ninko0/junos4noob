@@ -1,0 +1,13 @@
+services:
+  junos4noob:
+    build: .
+    image: junos4noob:local
+    ports:
+      # localhost only — this tool has no authentication, same posture as
+      # srxtool-go. Change to "8090:8090" only if you understand the
+      # exposure (see README.md).
+      - "127.0.0.1:8090:8090"
+    environment:
+      J4N_HOST: "0.0.0.0"
+      J4N_PORT: "8090"
+    restart: unless-stopped

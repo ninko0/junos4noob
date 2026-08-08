@@ -1,0 +1,249 @@
+/* Dark theme (default) and a cream/light alternative, toggled by setting
+   data-theme on <html> (see app.js's initTheme/toggleTheme — persisted in
+   localStorage, which is fine here: this is a real deployed page, not a
+   sandboxed chat artifact). Every color used elsewhere in this file goes
+   through one of these variables so switching theme needs no other edit. */
+:root, :root[data-theme="dark"] {
+  --bg: #0f1420;
+  --panel: #171e2e;
+  --border: #2a3348;
+  --text: #e6e9f0;
+  --muted: #9aa4bd;
+  --accent: #4f8cff;
+  --accent-text: #ffffff;
+  --output-bg: #0a0e17;
+  --error-bg: #3a1414;
+  --error-border: #c00000;
+  --error-text: #ffb3b3;
+  --backdrop: rgba(0, 0, 0, .55);
+}
+
+:root[data-theme="light"] {
+  /* Warm cream/off-white, not stark white — easier on the eyes and it
+     keeps the same "paper" feel as the dark theme's panels. */
+  --bg: #faf6ee;
+  --panel: #fffdf8;
+  --border: #e3d9c6;
+  --text: #2c2620;
+  --muted: #7c7362;
+  --accent: #3a66d6;
+  --accent-text: #ffffff;
+  --output-bg: #f3ecdd;
+  --error-bg: #fbe4e0;
+  --error-border: #c0392b;
+  --error-text: #8a1f13;
+  --backdrop: rgba(44, 38, 32, .35);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+body { transition: background-color .15s ease, color .15s ease; }
+
+header {
+  padding: 2rem 1.5rem 1rem;
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+header h1 { margin: 0; font-size: 1.6rem; }
+.tagline { color: var(--muted); margin: .25rem 0 0; }
+
+#theme-toggle {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: .45rem .8rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#theme-toggle:hover { filter: brightness(1.1); }
+
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+}
+.card h2 { margin-top: 0; font-size: 1.1rem; }
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  max-width: 640px;
+}
+label { font-size: .85rem; color: var(--muted); margin-top: .5rem; }
+label.checkbox { display: flex; align-items: center; gap: .5rem; flex-direction: row; }
+label.radio { display: flex; align-items: center; gap: .4rem; flex-direction: row; font-size: .85rem; color: var(--text); margin: 0; }
+
+input[type=file], input[type=text], select, textarea {
+  /* width: 100% matters most for the standalone from-zone/to-zone
+     selects: as a replaced element, <select> otherwise sizes itself to
+     its own option text (e.g. "ADMIN" vs "ADMIN_VM_CORE"), so the source
+     and destination zone pickers end up different widths and everything
+     below them drifts out of alignment between the two columns. */
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: .5rem;
+  border-radius: 6px;
+  font-size: .9rem;
+}
+
+button[type=submit], #download-set, #download-rollback {
+  background: var(--accent);
+  border: none;
+  color: var(--accent-text);
+  padding: .6rem 1rem;
+  border-radius: 6px;
+  font-size: .9rem;
+  cursor: pointer;
+  margin-top: .5rem;
+  align-self: flex-start;
+}
+button { font-family: inherit; }
+button:hover { filter: brightness(1.1); }
+
+.hint { font-size: .8rem; color: var(--muted); margin: .35rem 0 0; }
+
+.error {
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  color: var(--error-text);
+  padding: .75rem 1rem;
+  border-radius: 6px;
+  margin-top: .75rem;
+}
+
+.output {
+  background: var(--output-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem;
+  max-height: 320px;
+  overflow: auto;
+  font-size: .8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.builder-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  max-width: 100%;
+}
+@media (max-width: 640px) { .builder-cols { grid-template-columns: 1fr; } }
+
+.builder-col h3 { margin: .25rem 0 .35rem; font-size: .9rem; }
+
+.builder-row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: .35rem 0;
+  flex-wrap: wrap;
+}
+/* min-width: 0 overrides the flex item default (min-width: auto), which
+   otherwise floors the select at its content width — e.g. the widest zone
+   name in its <option> list. Without this, the source and destination
+   selects can end up with different minimum widths (different zone
+   names), so one wraps onto its own line while the other doesn't, and
+   every row below drifts out of alignment between the two columns. This
+   keeps both columns' rows the same height regardless of content. */
+.builder-row select { flex: 1 1 auto; min-width: 0; }
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: .5rem 0;
+  min-height: 1.6rem;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  border-radius: 999px;
+  padding: .2rem .3rem .2rem .7rem;
+  font-size: .8rem;
+}
+.chip button {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: .9rem;
+  line-height: 1;
+  padding: .1rem .35rem;
+  margin: 0;
+}
+.chip button:hover { color: var(--error-text); }
+
+form button[type=button], dialog button {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: .4rem .8rem;
+  border-radius: 6px;
+  font-size: .85rem;
+  cursor: pointer;
+}
+form button[type=button]:hover, dialog button:hover { filter: brightness(1.2); }
+#addr-confirm, #app-confirm {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+dialog {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.25rem;
+  max-width: 420px;
+  width: 90%;
+}
+dialog::backdrop { background: var(--backdrop); }
+dialog label { display: block; }
+dialog input[type=text] { width: 100%; margin-bottom: .5rem; }
+
+.term-row { display: flex; gap: .5rem; align-items: center; margin-bottom: .4rem; }
+.term-row select, .term-row input { flex: 1 1 auto; min-width: 0; }
+.term-row button { flex: 0 0 auto; }
+
+footer {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem 3rem;
+  color: var(--muted);
+  font-size: .8rem;
+}

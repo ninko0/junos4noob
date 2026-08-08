@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>junos4noob — visual Junos rule builder</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>junos4noob</h1>
+    <p class="tagline">Describe a firewall rule in plain terms — get back a ready-to-review Junos <code>set</code> command block. No command is ever pushed to a device.</p>
+  </div>
+  <button type="button" id="theme-toggle" aria-label="Switch color theme">☀ Light</button>
+</header>
+
+<main>
+  <!-- ===================== Step 1: import inventory ===================== -->
+  <section id="step-import" class="card">
+    <h2>1. Import an inventory</h2>
+    <p class="hint">
+      Upload the <code>inventory/report.json</code> file exported by
+      <strong>srxtool-go</strong>'s Analyze page (or produced by
+      <code>srxtool inventory config.xml --json</code>). It's read entirely
+      in your browser — this page never sends the file anywhere. It's used
+      only to know which zones and objects already exist, so you can pick
+      them instead of retyping them.
+    </p>
+    <label for="inventory-file">Inventory JSON</label>
+    <input type="file" id="inventory-file" accept="application/json,.json">
+    <div id="import-error" class="error" hidden></div>
+    <div id="import-summary" class="hint" hidden></div>
+  </section>
+
+  <!-- ===================== Step 2: build the rule ===================== -->
+  <section id="step-build" class="card" hidden>
+    <h2>2. Build the rule</h2>
+    <form id="builder-form">
+      <label for="rule-name">Rule name</label>
+      <input type="text" id="rule-name" placeholder="e.g. ALLOW-DEV-TO-API" maxlength="63" required>
+
+      <div class="builder-cols">
+        <div class="builder-col">
+          <h3>Source</h3>
+          <label for="from-zone">Source zone</label>
+          <select id="from-zone" required></select>
+          <div id="source-list" class="chip-list"></div>
+          <div class="builder-row">
+            <select id="source-existing"><option value="">— add an existing object —</option></select>
+            <button type="button" id="source-add-existing">Add</button>
+          </div>
+          <div class="builder-row">
+            <label class="checkbox"><input type="checkbox" id="source-any"> any (no restriction)</label>
+            <button type="button" id="source-new-btn">+ New IP object…</button>
+          </div>
+        </div>
+
+        <div class="builder-col">
+          <h3>Destination</h3>
+          <label for="to-zone">Destination zone</label>
+          <select id="to-zone" required></select>
+          <div id="dest-list" class="chip-list"></div>
+          <div class="builder-row">
+            <select id="dest-existing"><option value="">— add an existing object —</option></select>
+            <button type="button" id="dest-add-existing">Add</button>
+          </div>
+          <div class="builder-row">
+            <label class="checkbox"><input type="checkbox" id="dest-any"> any (no restriction)</label>
+            <button type="button" id="dest-new-btn">+ New IP object…</button>
+          </div>
+        </div>
+      </div>
+
+      <h3>Protocol / destination port</h3>
+      <p class="hint">Add as many as this rule needs — an existing application, several existing applications, and/or brand-new ones can all be combined on the same rule.</p>
+      <div id="app-list" class="chip-list"></div>
+      <div class="builder-row">
+        <select id="app-existing"><option value="">— add an existing application —</option></select>
+        <button type="button" id="app-add-existing">Add</button>
+      </div>
+      <div class="builder-row">
+        <label class="checkbox"><input type="checkbox" id="app-any"> any (no restriction)</label>
+        <button type="button" id="app-new-btn">+ Define new application…</button>
+      </div>
+
+      <h3>Action</h3>
+      <div class="builder-row">
+        <label class="radio"><input type="radio" name="action" value="permit" checked> permit (allow)</label>
+        <label class="radio"><input type="radio" name="action" value="deny"> deny (block)</label>
+      </div>
+      <label class="checkbox"><input type="checkbox" id="log-close"> log this traffic (session-close)</label>
+
+      <button type="submit">Generate the commands</button>
+    </form>
+
+    <div id="builder-error" class="error" hidden></div>
+  </section>
+
+  <!-- ===================== Step 3: result ===================== -->
+  <section id="step-result" class="card" hidden>
+    <h2>3. Commands to review</h2>
+    <p class="hint">Load under <code>configure private</code>, then <code>commit check</code> — never applied automatically by this tool.</p>
+    <pre id="set-output" class="output"></pre>
+    <label for="set-name">Rename before download (optional)</label>
+    <input type="text" id="set-name" placeholder="rule.set" maxlength="80">
+    <button id="download-set" type="button">Download rule.set</button>
+    <h3>Rollback</h3>
+    <pre id="rollback-output" class="output"></pre>
+    <label for="rollback-name">Rename before download (optional)</label>
+    <input type="text" id="rollback-name" placeholder="rule-rollback.set" maxlength="80">
+    <button id="download-rollback" type="button">Download rule-rollback.set</button>
+  </section>
+</main>
+
+<!-- New IP object dialog, shared by source and destination. -->
+<dialog id="addr-dialog">
+  <h3>New IP object</h3>
+  <label for="addr-name">Name</label>
+  <input type="text" id="addr-name" placeholder="e.g. SRV-API-01" maxlength="63">
+  <label for="addr-prefix">IP address or network</label>
+  <input type="text" id="addr-prefix" placeholder="e.g. 10.20.30.5 or 10.20.30.0/24">
+  <p class="hint" id="addr-zone-hint"></p>
+  <div id="addr-error" class="error" hidden></div>
+  <div class="builder-row">
+    <button type="button" id="addr-cancel">Cancel</button>
+    <button type="button" id="addr-confirm">Add</button>
+  </div>
+</dialog>
+
+<!-- New application dialog. -->
+<dialog id="app-dialog">
+  <h3>New application</h3>
+  <label for="newapp-name">Name</label>
+  <input type="text" id="newapp-name" placeholder="e.g. APP-CUSTOM-8443" maxlength="63">
+  <div id="newapp-terms"></div>
+  <button type="button" id="newapp-add-term">+ Add a protocol/port</button>
+  <div id="app-dialog-error" class="error" hidden></div>
+  <div class="builder-row">
+    <button type="button" id="app-cancel">Cancel</button>
+    <button type="button" id="app-confirm">Add this application</button>
+  </div>
+</dialog>
+
+<footer>
+  <p>Standalone tool — no dependency on any other project at build time. No command is ever pushed to a device.</p>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
